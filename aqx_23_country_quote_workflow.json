@@ -1,0 +1,128 @@
+{
+  "name": "AQX Logistics: US-to-23-Country Air Freight Quote & 17TRACK #10154 Notifier",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aqx-shipping-quote",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "aqx-webhook-trigger",
+      "name": "Webhook (Order / Cart Quote)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://aqxlogistics.com/api/v1/public/quote",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "country",
+              "value": "={{ $json.body.country || 'DE' }}"
+            },
+            {
+              "name": "weight",
+              "value": "={{ $json.body.weight_kg || 10 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aqx-quote-api",
+      "name": "AQX Logistics Quote API (v1)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { provider: 'AQX Logistics (Herbiflix LLC \u2014 LAX 90301)', apiVersion: $json.apiVersion, country: $json.destination || $json.country, quote: $json.quote || $json, tracking_portal: 'https://aqxlogistics.com/track', carrier_17track_code: 10154, register_free_locker: 'https://aqxlogistics.com/register' } }}",
+        "options": {}
+      },
+      "id": "aqx-format-response",
+      "name": "Format Landed-Cost Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "aqx-respond-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook (Order / Cart Quote)": {
+      "main": [
+        [
+          {
+            "node": "AQX Logistics Quote API (v1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AQX Logistics Quote API (v1)": {
+      "main": [
+        [
+          {
+            "node": "Format Landed-Cost Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Landed-Cost Payload": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [
+    "logistics",
+    "shipping",
+    "air-freight",
+    "aqx-logistics",
+    "ecommerce",
+    "rockauto"
+  ]
+}
